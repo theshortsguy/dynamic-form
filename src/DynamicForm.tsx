@@ -6,6 +6,7 @@ import log from '@/next-log/log';
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
 import Field from './Field';
 import TextField from './TextField';
+import clsx from 'clsx';
 
 export function toTitleCase(str: string) {
   // Replace underscores, or capital letters (in the middle of the string) with a space and the same character
@@ -16,6 +17,8 @@ export function toTitleCase(str: string) {
 
   // Convert to title case
   str = str.replace(/\w\S*/g, (txt: string) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+
+  str = str.trim();
 
   return str;
 }
@@ -33,6 +36,15 @@ export type DynamicFormProps = {
       display?: string;
       value?: DynamicFormFieldValueTypes;
       validation?: (value: DynamicFormFieldValueTypes) => boolean;
+      colSpan?: 1 | 2 | 3 | 4 | 5 | 6;
+      colSpanSm?: 1 | 2 | 3 | 4 | 5 | 6;
+      colSpanMd?: 1 | 2 | 3 | 4 | 5 | 6;
+      colSpanLg?: 1 | 2 | 3 | 4 | 5 | 6;
+      colSpanXl?: 1 | 2 | 3 | 4 | 5 | 6;
+      rowStartMd?: 1 | 2 | 3;
+      rowStartXl?: 1 | 2 | 3;
+      colStartMd?: 1 | 2;
+      colStartXl?: 1 | 2 | 3;
     };
   };
   submitButtonText?: string;
@@ -40,6 +52,15 @@ export type DynamicFormProps = {
   readOnlyFields?: string[];
   toUpdate?: any;
   additionalButtons?: ReactNode[];
+  extraComponents?: {
+    key: string;
+    element: ReactNode;
+    colSpan?: number;
+    colStartMd?: number;
+    colStartXl?: number;
+    rowStartMd?: number;
+    rowStartXl?: number;
+  }[];
   onConfirm: (data: { [key: string]: DynamicFormFieldValueTypes }) => void;
 };
 
@@ -51,6 +72,7 @@ export default function DynamicForm({
   onConfirm,
   submitButtonText = 'Submit',
   additionalButtons = [],
+  extraComponents = [],
 }: DynamicFormProps) {
   if (fields === undefined && toUpdate === undefined) {
     throw new Error('Either fields or toUpdate must be provided to DynamicForm.');
@@ -119,11 +141,48 @@ export default function DynamicForm({
   }, [fields, toUpdate]); // Depend on `fields` to re-initialize state when `fields` prop changes
 
   return (
-    <form className='grid grid-cols-4 gap-4'>
+    <form className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 grid-rows-3 gap-4'>
       {Object.entries(editedState).map(
         ([field_name, field_object]) =>
           field_object !== undefined && (
-            <div key={field_name.toLowerCase().replaceAll(' ', '-')} className='col-span-2'>
+            <div
+              key={field_name.toLowerCase().replaceAll(' ', '-')}
+              className={clsx(
+                // BASE COL SPAN
+                fields?.[field_name]?.colSpan === 1 && 'col-span-1',
+                fields?.[field_name]?.colSpan === 2 && 'col-span-2',
+                fields?.[field_name]?.colSpan === 3 && 'col-span-3',
+
+                // MD COL SPAN
+                fields?.[field_name]?.colSpanMd === 1 && 'md:col-span-1',
+                fields?.[field_name]?.colSpanMd === 2 && 'md:col-span-2',
+                fields?.[field_name]?.colSpanMd === 3 && 'md:col-span-3',
+
+                // XL COL SPAN
+                fields?.[field_name]?.colSpanXl === 1 && 'xl:col-span-1',
+                fields?.[field_name]?.colSpanXl === 2 && 'xl:col-span-2',
+                fields?.[field_name]?.colSpanXl === 3 && 'xl:col-span-3',
+
+                // MD COL START
+                fields?.[field_name]?.colStartMd === 1 && 'md:col-start-1',
+                fields?.[field_name]?.colStartMd === 2 && 'md:col-start-2',
+
+                // XL COL START
+                fields?.[field_name]?.colStartXl === 1 && 'xl:col-start-1',
+                fields?.[field_name]?.colStartXl === 2 && 'xl:col-start-2',
+                fields?.[field_name]?.colStartXl === 3 && 'xl:col-start-3',
+
+                // MD ROW START
+                fields?.[field_name]?.rowStartMd === 1 && 'md:row-start-1',
+                fields?.[field_name]?.rowStartMd === 2 && 'md:row-start-2',
+                fields?.[field_name]?.rowStartMd === 3 && 'md:row-start-3',
+
+                // XL ROW START
+                fields?.[field_name]?.rowStartXl === 1 && 'xl:row-start-1',
+                fields?.[field_name]?.rowStartXl === 2 && 'xl:row-start-2',
+                fields?.[field_name]?.rowStartXl === 3 && 'xl:row-start-3',
+              )}
+            >
               {['tz', 'timezone'].includes(field_name) ? (
                 <Field
                   nameID={field_name.toLowerCase().replaceAll(' ', '-')}
@@ -161,17 +220,49 @@ export default function DynamicForm({
             </div>
           ),
       )}
-      <Button
-        className={`col-span-2 ${readOnlyFields.length > 0 && additionalButtons.length > 0 ? 'col-span-2' : ''}`}
-        onClick={handleSubmit}
-      >
-        {submitButtonText}
-      </Button>
-      {readOnlyFields.length > 0 && <Separator className='col-span-4' />}
+      {extraComponents?.map((comp) => (
+        <div
+          key={comp.key}
+          className={clsx(
+            // grid placement
+            comp.colSpan === 1 && 'col-span-1',
+            comp.colSpan === 2 && 'col-span-2',
+            comp.colSpan === 3 && 'col-span-3',
+
+            comp.colStartMd === 1 && 'md:col-start-1',
+            comp.colStartMd === 2 && 'md:col-start-2',
+
+            comp.colStartXl === 1 && 'xl:col-start-1',
+            comp.colStartXl === 2 && 'xl:col-start-2',
+            comp.colStartXl === 3 && 'xl:col-start-3',
+
+            comp.rowStartMd === 1 && 'md:row-start-1',
+            comp.rowStartMd === 2 && 'md:row-start-2',
+            comp.rowStartMd === 3 && 'md:row-start-3',
+
+            comp.rowStartXl === 1 && 'xl:row-start-1',
+            comp.rowStartXl === 2 && 'xl:row-start-2',
+            comp.rowStartXl === 3 && 'xl:row-start-3',
+
+            'flex items-center justify-center translate-y-2 scale-125 pb-6 md:pb-0',
+          )}
+        >
+          {comp.element}
+        </div>
+      ))}
+
+      <div className='col-span-full flex justify-center'>
+        <div className='w-full max-w-[480px] md:max-w-[420px] xl:max-w-[360px]'>
+          <Button className='w-full' onClick={handleSubmit}>
+            {submitButtonText}
+          </Button>
+        </div>
+      </div>
+      {readOnlyFields.length > 0 && <Separator className='col-span-full' />}
       {readOnlyFields.map((fieldName) => {
         return (
           toUpdate?.[fieldName as keyof typeof toUpdate] !== undefined && (
-            <div className='col-span-2' key={fieldName.toLowerCase().replaceAll(' ', '-')}>
+            <div className='col-span-full' key={fieldName.toLowerCase().replaceAll(' ', '-')}>
               <div className='w-full my-4'>
                 <TextField
                   // fullWidth
